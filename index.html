@@ -3,6 +3,7 @@
 	<head>
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<meta name="apple-mobile-web-app-capable" content="yes">
 		<title>Pinfall</title>
 		<style>
 html, body, #canvas {
@@ -89,15 +90,56 @@ body {
 	text-align: center;
 	z-index: 1;
 }
+
+#reload-overlay {
+	display: none;
+	position: fixed;
+	inset: 0;
+	z-index: 10000;
+	background: rgba(8, 4, 16, 0.94);
+	color: #f4f0ff;
+	font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif;
+	text-align: center;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	padding: 1.5rem;
+	cursor: pointer;
+}
+
+#reload-overlay.visible {
+	display: flex;
+}
+
+#reload-overlay h1 {
+	font-size: 1.35rem;
+	margin: 0 0 0.6rem 0;
+	color: #ffe56a;
+}
+
+#reload-overlay p {
+	font-size: 1rem;
+	line-height: 1.45;
+	max-width: 22rem;
+	margin: 0 0 1.2rem 0;
+}
+
+#reload-overlay span {
+	display: inline-block;
+	background: #7c3aed;
+	color: #fff;
+	border-radius: 999px;
+	padding: 0.7rem 1.4rem;
+	font-weight: 700;
+	letter-spacing: 0.03em;
+}
 		</style>
 		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
 <link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
 
 	</head>
 	<body>
-		<canvas id="canvas">
-			
-		</canvas>
+		<canvas id="canvas"></canvas>
 
 		<noscript>
 			Your browser does not support JavaScript.
@@ -109,9 +151,80 @@ body {
 			<div id="status-notice"></div>
 		</div>
 
+		<div id="reload-overlay" role="button" tabindex="0">
+			<h1>Game paused</h1>
+			<p>The page ran out of graphics memory. Close extra tabs and tap here to reload.</p>
+			<span>Tap to reload</span>
+		</div>
+
+		<script>
+(function () {
+	// Cap the backing-store resolution. iPhone often reports a 3x pixel ratio, which
+	// makes a full-window canvas plus Godot's default shadow atlas enough to lose the
+	// WebGL context, especially in in-app browsers or with many tabs open.
+	var rawRatio = window.devicePixelRatio || 1;
+	var isPhone = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent)
+		|| ((navigator.maxTouchPoints || 0) > 1 && Math.min(window.innerWidth, window.innerHeight) < 900);
+	var cappedRatio = isPhone ? 1 : Math.min(2, rawRatio);
+	try {
+		Object.defineProperty(window, 'devicePixelRatio', {
+			configurable: true,
+			get: function () { return cappedRatio; }
+		});
+	} catch (err) {}
+
+	function showReloadOverlay() {
+		var overlay = document.getElementById('reload-overlay');
+		if (!overlay) {
+			window.location.reload();
+			return;
+		}
+		overlay.classList.add('visible');
+	}
+
+	function requestReload() {
+		window.location.reload();
+	}
+
+	document.addEventListener('webglcontextlost', function (ev) {
+		ev.preventDefault();
+		ev.stopImmediatePropagation();
+		showReloadOverlay();
+	}, true);
+
+	document.addEventListener('webglcontextrestored', function () {
+		showReloadOverlay();
+	}, true);
+
+	var overlay = document.getElementById('reload-overlay');
+	if (overlay) {
+		overlay.addEventListener('click', requestReload);
+		overlay.addEventListener('touchend', function (ev) {
+			ev.preventDefault();
+			requestReload();
+		}, { passive: false });
+		overlay.addEventListener('keydown', function (ev) {
+			if (ev.key === 'Enter' || ev.key === ' ') {
+				ev.preventDefault();
+				requestReload();
+			}
+		});
+	}
+
+	var origAlert = window.alert;
+	window.alert = function (msg) {
+		if (String(msg).indexOf('WebGL context lost') !== -1) {
+			showReloadOverlay();
+			return;
+		}
+		return origAlert.apply(window, arguments);
+	};
+}());
+		</script>
+
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":367684,"index.wasm":39513091},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":375940,"index.wasm":39513091},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
@@ -174,7 +287,6 @@ const engine = new Engine(GODOT_CONFIG);
 			} catch (err) {
 				serviceWorkerRegistrationPromise = Promise.reject(new Error('Service worker registration failed.'));
 			}
-			// There's a chance that installing the service worker would fix the issue
 			Promise.race([
 				serviceWorkerRegistrationPromise.then((registration) => {
 					if (registration != null) {
@@ -182,18 +294,15 @@ const engine = new Engine(GODOT_CONFIG);
 					}
 					return registration;
 				}).then(() => engine.installServiceWorker()),
-				// For some reason, `getRegistration()` can stall
 				new Promise((resolve) => {
 					setTimeout(() => resolve(), 2000);
 				}),
 			]).then(() => {
-				// Reload if there was no error.
 				window.location.reload();
 			}).catch((err) => {
 				console.error('Error while registering service worker:', err);
 			});
 		} else {
-			// Display the message as usual
 			const missingMsg = 'Error\nThe following features required to run Godot projects on the Web are missing:\n';
 			displayFailureNotice(missingMsg + missing.join('\n'));
 		}
@@ -217,4 +326,3 @@ const engine = new Engine(GODOT_CONFIG);
 		</script>
 	</body>
 </html>
-
