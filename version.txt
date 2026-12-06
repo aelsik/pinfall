@@ -1,1 +1,1 @@
-Pinfall build 2026-12-04 tiers+tokens (faster ball, 4-prize counter, power-up tiers, tokens meta currency); pck sha256 CDB05D5F3F23
+Pinfall build 2026-12-06 procedural lanes (seeded runs, shuffled alleys, solvability check, theme kits, aim/power/oil fixes, HUD readability); pck sha256 7665DF483B37
