@@ -134,9 +134,43 @@ body {
 	letter-spacing: 0.03em;
 }
 		</style>
-		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
-<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+		<link id="-gd-engine-icon" rel="icon" type="image/png" href="pinfall-r2.icon.png" />
+<link rel="apple-touch-icon" href="pinfall-r2.apple-touch-icon.png"/>
 
+<script>
+(function () {
+	// iOS 17-18.4 (A12-A14) WebKit bug 286297 / 289601: a vertex shader with a `flat` varying can
+	// lose the WebGL context, more often with more vertices. WebKit's own workaround is the
+	// WEBGL_provoking_vertex extension with FIRST_VERTEX_CONVENTION. Apply it on every WebGL2
+	// context the engine creates. Add ?pv=0 to the URL to turn this off for diagnosis.
+	var d = window.__pinfallDiag = { t0: performance.now(), pv: 'not-created-yet', contexts: 0, lostAt: null };
+	var enabled = !/[?&]pv=0/.test(window.location.search);
+	var orig = HTMLCanvasElement.prototype.getContext;
+	HTMLCanvasElement.prototype.getContext = function (type, attrs) {
+		var ctx = orig.call(this, type, attrs);
+		try {
+			if (ctx && (type === 'webgl2' || type === 'webgl') && !ctx.__pvDone) {
+				ctx.__pvDone = true;
+				d.contexts++;
+				if (!enabled) {
+					d.pv = 'disabled(?pv=0)';
+				} else {
+					var ext = ctx.getExtension('WEBGL_provoking_vertex');
+					if (ext) {
+						ext.provokingVertexWEBGL(ext.FIRST_VERTEX_CONVENTION_WEBGL);
+						d.pv = 'on';
+					} else {
+						d.pv = 'extension-unavailable';
+					}
+				}
+			}
+		} catch (e) {
+			d.pv = 'error:' + e.message;
+		}
+		return ctx;
+	};
+}());
+</script>
 	</head>
 	<body>
 		<canvas id="canvas"></canvas>
@@ -146,14 +180,15 @@ body {
 		</noscript>
 
 		<div id="status">
-			<img id="status-splash" class="show-image--true fullsize--true use-filter--true" src="index.png" alt="">
+			<img id="status-splash" class="show-image--true fullsize--true use-filter--true" src="pinfall-r2.png" alt="">
 			<progress id="status-progress"></progress>
 			<div id="status-notice"></div>
 		</div>
 
 		<div id="reload-overlay" role="button" tabindex="0">
 			<h1>Game paused</h1>
-			<p>The page ran out of graphics memory. Close extra tabs and tap here to reload.</p>
+			<p>The graphics context was lost. Tap here to reload.</p>
+			<p id="reload-diag" style="font-size:0.75rem;opacity:0.75"></p>
 			<span>Tap to reload</span>
 		</div>
 
@@ -180,6 +215,13 @@ body {
 			return;
 		}
 		overlay.classList.add('visible');
+		try {
+			var d = window.__pinfallDiag || {};
+			if (d.lostAt === null || d.lostAt === undefined) { d.lostAt = ((performance.now() - d.t0) / 1000).toFixed(1); }
+			var el = document.getElementById('reload-diag');
+			if (el) { el.textContent = 'Lost at ' + d.lostAt + ' s after page load | provoking-vertex: ' + d.pv + ' | contexts: ' + d.contexts; }
+			fetch('version.txt', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (v) { if (el) { el.textContent += ' | ' + v.slice(0, 60); } }).catch(function () {});
+		} catch (e) {}
 	}
 
 	function requestReload() {
@@ -222,9 +264,9 @@ body {
 }());
 		</script>
 
-		<script src="index.js"></script>
+		<script src="pinfall-r2.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":514236,"index.wasm":39513091},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"pinfall-r2","experimentalVK":false,"fileSizes":{"pinfall-r2.pck":514236,"pinfall-r2.wasm":39513091},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 

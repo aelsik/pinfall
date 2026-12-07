@@ -1,1 +1,1 @@
-Pinfall build 2026-12-06 my-arcade (Token-bought arcade room: 2 claw machines, 3 original minigames, 8 stat decorations; iOS canvas shader patch kept); pck sha256 44B6B98F1303
+Pinfall build 2026-12-06 r2 (iOS: all-canvas-shader flat removal verified by tools/patch_all_shaders.js, WEBGL_provoking_vertex hook in the page, files renamed pinfall-r2.* to defeat cached copies; My Arcade included); pck sha256 44B6B98F1303

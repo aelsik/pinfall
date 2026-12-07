@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pinfall WebGL diagnostic</title>
@@ -19,11 +19,11 @@ pre{white-space:pre-wrap;background:#0b0514;padding:8px;border-radius:6px;max-he
 <canvas id="c" width="320" height="320"></canvas>
 <div id="tri">starting...</div>
 <h2>Shader bug tests (each uses its own fresh canvas)</h2>
-<p>These deliberately try the shader pattern behind the iOS 17/18 (before 18.5) "WebGL: context lost" bug on A12-A14 iPhones (WebKit bug 286297). If a test kills the context, that is the answer; just reload this page afterwards.</p>
-<button onclick="runTest('A')">A: flat out uvec2 (what Godot 4.7.1 stock uses)</button>
-<button onclick="runTest('B')">B: no flat, float varyings (the patched Pinfall way)</button>
-<div id="tests"></div>
-<h2>Events and errors</h2>
+<p>WebKit bugs 286297 / 289601 (iOS 17 to 18.4, A12-A14 iPhones): a vertex shader with a <code>flat</code> varying can lose the WebGL context, and the chance rises with the vertex count (about 30,000+ is near-certain on affected devices). Each test below draws a 60,000-vertex mesh 20 times. Run them in this order, B then C then A. If A kills the context, reload this page (rarely the browser must be restarted).</p>
+<button onclick="runTest('B')">B: no flat (how the patched Pinfall draws)</button>
+<button onclick="runTest('C')">C: flat + WEBGL_provoking_vertex FIRST (the page hook)</button>
+<button onclick="runTest('A')">A: flat, stock, no workaround (may kill WebGL)</button>
+<div id="tests"></div><h2>Events and errors</h2>
 <pre id="log"></pre>
 <script>
 var T0=performance.now();
@@ -84,26 +84,32 @@ function runTest(which){
   box.appendChild(line);box.appendChild(cv);
   var g=cv.getContext('webgl2'),lost=false,t0=performance.now();
   cv.addEventListener('webglcontextlost',function(e){e.preventDefault();lost=true;log('Test '+which+': contextlost EVENT at +'+((performance.now()-t0)/1000).toFixed(2)+'s');});
-  if(!g){line.className='bad';line.textContent='Test '+which+': no context';return;}
-  var vs,fs;
-  if(which==='A'){
-    vs='#version 300 es\nlayout(location=0) in vec2 a;flat out highp uvec2 vF;flat out highp uvec4 vG;flat out highp vec4 vA;void main(){vF=uvec2(5u,7u);vG=uvec4(1u,2u,3u,4u);vA=vec4(0.5);gl_Position=vec4(a,0.,1.);}';
-    fs='#version 300 es\nprecision mediump float;flat in highp uvec2 vF;flat in highp uvec4 vG;flat in highp vec4 vA;out vec4 o;void main(){o=vec4(float(vF.x)/10.,float(vG.w)/10.,vA.x,1.);}';
-  }else{
-    vs='#version 300 es\nlayout(location=0) in vec2 a;out highp vec4 vF;out highp vec4 vG;out highp vec4 vA;void main(){vF=vec4(5.,7.,0.,0.);vG=vec4(1.,2.,3.,4.);vA=vec4(0.5);gl_Position=vec4(a,0.,1.);}';
-    fs='#version 300 es\nprecision mediump float;in highp vec4 vF;in highp vec4 vG;in highp vec4 vA;out vec4 o;void main(){uint f=uint(vF.x+0.5);uint l=uint(vG.w+0.5);o=vec4(float(f)/10.,float(l)/10.,vA.x,1.);}';
+  if(!g){line.className='bad';line.textContent='Test '+which+': no context (browser may need a restart if a previous test killed WebGL)';return;}
+  var pvInfo='n/a';
+  if(which==='C'){var ext=g.getExtension('WEBGL_provoking_vertex');if(!ext){line.className='bad';line.textContent='Test C: WEBGL_provoking_vertex extension is NOT available on this browser';log('provoking vertex unavailable');return;}ext.provokingVertexWEBGL(ext.FIRST_VERTEX_CONVENTION_WEBGL);pvInfo='FIRST_VERTEX set';}
+  var flat=(which!=='B');
+  var q=flat?'flat ':'';
+  var vs='#version 300 es\nlayout(location=0) in vec2 a;layout(location=1) in vec3 n;'+q+'out highp uvec2 vF;'+q+'out highp uvec4 vG;'+q+'out highp vec3 vN;void main(){vF=uvec2(5u,7u);vG=uvec4(1u,2u,3u,4u);vN=n;gl_Position=vec4(a,0.,1.);}';
+  var fs='#version 300 es\nprecision mediump float;'+q+'in highp uvec2 vF;'+q+'in highp uvec4 vG;'+q+'in highp vec3 vN;out vec4 o;void main(){o=vec4(float(vF.x)/10.,float(vG.w)/10.,vN.x,1.);}';
+  if(!flat){
+    vs='#version 300 es\nlayout(location=0) in vec2 a;layout(location=1) in vec3 n;out highp vec4 vF;out highp vec4 vG;out highp vec3 vN;void main(){vF=vec4(5.,7.,0.,0.);vG=vec4(1.,2.,3.,4.);vN=n;gl_Position=vec4(a,0.,1.);}';
+    fs='#version 300 es\nprecision mediump float;in highp vec4 vF;in highp vec4 vG;in highp vec3 vN;out vec4 o;void main(){uint f=uint(vF.x+0.5);uint l=uint(vG.w+0.5);o=vec4(float(f)/10.,float(l)/10.,vN.x,1.);}';
   }
   try{
     var p=prog(g,vs,fs);g.useProgram(p);
-    var b=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,b);g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),g.STATIC_DRAW);
-    g.enableVertexAttribArray(0);g.vertexAttribPointer(0,2,g.FLOAT,false,0,0);
-    for(var i=0;i<30;i++){g.drawArrays(g.TRIANGLES,0,3);}
-    log('Test '+which+': compiled, linked, drew 30 times');
+    var N=245,pos=new Float32Array(N*N*2),nrm=new Float32Array(N*N*3),idx=[];
+    for(var y=0;y<N;y++)for(var x=0;x<N;x++){var k=y*N+x;pos[k*2]=x/(N-1)*2-1;pos[k*2+1]=y/(N-1)*2-1;nrm[k*3]=x/N;nrm[k*3+1]=y/N;nrm[k*3+2]=.5;}
+    for(var y2=0;y2<N-1;y2++)for(var x2=0;x2<N-1;x2++){var i0=y2*N+x2;idx.push(i0,i0+1,i0+N,i0+1,i0+N+1,i0+N);}
+    var vb=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,vb);g.bufferData(g.ARRAY_BUFFER,pos,g.STATIC_DRAW);g.enableVertexAttribArray(0);g.vertexAttribPointer(0,2,g.FLOAT,false,0,0);
+    var nb=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,nb);g.bufferData(g.ARRAY_BUFFER,nrm,g.STATIC_DRAW);g.enableVertexAttribArray(1);g.vertexAttribPointer(1,3,g.FLOAT,false,0,0);
+    var ib=g.createBuffer();g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,ib);g.bufferData(g.ELEMENT_ARRAY_BUFFER,new Uint32Array(idx),g.STATIC_DRAW);
+    for(var r=0;r<20;r++){g.drawElements(g.TRIANGLES,idx.length,g.UNSIGNED_INT,0);}
+    log('Test '+which+': '+(N*N)+' vertices, compiled, linked, drew 20 times ('+pvInfo+')');
   }catch(e){line.className='bad';line.textContent='Test '+which+': shader error: '+e.message;log('Test '+which+' error: '+e.message);return;}
   var n=0,iv=setInterval(function(){n++;
-    if(lost||g.isContextLost()){clearInterval(iv);line.className='bad';line.textContent='Test '+which+': CONTEXT LOST ('+((performance.now()-t0)/1000).toFixed(1)+' s). This shader pattern kills WebGL on this device.';}
-    else if(n>=8){clearInterval(iv);line.className='ok';line.textContent='Test '+which+': OK, context still alive after 4 s (if A is OK, also reload this page and run A again once; the bug sometimes only shows after a reload).';}
+    if(lost||g.isContextLost()){clearInterval(iv);line.className='bad';line.textContent='Test '+which+': CONTEXT LOST ('+((performance.now()-t0)/1000).toFixed(1)+' s). This pattern kills WebGL on this device.';}
+    else if(n>=10){clearInterval(iv);line.className='ok';line.textContent='Test '+which+': OK, context still alive after 5 s.';}
   },500);
 }
-</script></body></html>
+row(gl,'Page-level provoking vertex hook','not used on this page (test C sets it manually)');</script></body></html>
 

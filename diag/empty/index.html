@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <title>Pinfall diag: empty Godot 4.7.1</title>
@@ -12,9 +12,23 @@ a{color:#7ee8ff}
 </style></head><body>
 <canvas id="canvas"></canvas>
 <div id="hud"><div id="status" class="warn">Loading...</div>
-<div>Variants: <a href="?sv=0&ui=0">1 plain cube</a> | <a href="?sv=1&ui=0">2 cube via SubViewport</a> | <a href="?sv=0&ui=aa">3 40 rounded AA boxes</a> | <a href="?sv=0&ui=noaa">4 same, AA off</a></div>
+<div>Provoking-vertex workaround: <b id="pv">?</b> (add <code>&amp;pv=0</code> to turn it off) | Variants: <a href="?sv=0&ui=0">1 plain cube</a> | <a href="?sv=1&ui=0">2 cube via SubViewport</a> | <a href="?sv=0&ui=aa">3 40 rounded AA boxes</a> | <a href="?sv=0&ui=noaa">4 same, AA off</a></div>
 <div id="log"></div></div>
-<script src="../../index.js"></script>
+<script>
+(function(){
+  var d=window.__pinfallDiag={pv:'not-created-yet',contexts:0};
+  var enabled=!/[?&]pv=0/.test(location.search);
+  var orig=HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext=function(type,attrs){
+    var ctx=orig.call(this,type,attrs);
+    try{ if(ctx&&(type==='webgl2'||type==='webgl')&&!ctx.__pvDone){ ctx.__pvDone=true; d.contexts++;
+      if(!enabled){d.pv='disabled(?pv=0)';}
+      else{var e=ctx.getExtension('WEBGL_provoking_vertex'); if(e){e.provokingVertexWEBGL(e.FIRST_VERTEX_CONVENTION_WEBGL); d.pv='on';} else {d.pv='extension-unavailable';}}
+    } }catch(x){d.pv='error:'+x.message;}
+    return ctx;
+  };
+})();
+</script><script src="../../pinfall-r2.js"></script>
 <script>
 const T0=performance.now();
 const ts=()=>((performance.now()-T0)/1000).toFixed(2)+'s';
@@ -36,12 +50,12 @@ const canvas=document.getElementById('canvas');
 canvas.addEventListener('webglcontextlost',e=>{if(!lostAt)lostAt=ts();log('webglcontextlost EVENT');setStatus();},true);
 canvas.addEventListener('webglcontextrestored',()=>log('webglcontextrestored'));
 log('UA: '+navigator.userAgent+' | DPR '+devicePixelRatio);
-const engine=new Engine({"args":[],"canvasResizePolicy":2,"executable":"../../index","mainPack":"empty.pck","experimentalVK":false,"fileSizes":{},"focusCanvas":true,"gdextensionLibs":[]});
+const engine=new Engine({"args":[],"canvasResizePolicy":2,"executable":"../../pinfall-r2","mainPack":"empty.pck","experimentalVK":false,"fileSizes":{},"focusCanvas":true,"gdextensionLibs":[]});
 const missing=Engine.getMissingFeatures({threads:false});
 if(missing.length){log('Missing browser features: '+missing.join('; '));st.className='bad';st.textContent='Browser lacks: '+missing.join('; ');}
 else{
-  log('starting engine (shared stock engine files from the Pinfall root, tiny empty.pck)');
+  log('starting engine (patched engine files shared with the Pinfall root, tiny empty.pck)');
   engine.startGame({canvas:canvas,onProgress:(c,t)=>{}}).then(()=>{loadedAt=ts();log('startGame resolved');setStatus();}).catch(err=>{log('startGame FAILED: '+(err&&err.message||err));st.className='bad';st.textContent='Engine failed to start: '+(err&&err.message||err);});
 }
-setInterval(setStatus,500);
+setInterval(function(){document.getElementById('pv').textContent=window.__pinfallDiag.pv+' (contexts: '+window.__pinfallDiag.contexts+')';setStatus();},500);
 </script></body></html>
