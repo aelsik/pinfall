@@ -1,1 +1,1 @@
-Pinfall build 2026-12-06 ios-flat-fix (WebKit 286297 canvas shader patch for A12-A14 iOS<18.5, flat-free UI styleboxes, stream audio on web); pck sha256 C4ED0A862FBD
+Pinfall build 2026-12-06 my-arcade (Token-bought arcade room: 2 claw machines, 3 original minigames, 8 stat decorations; iOS canvas shader patch kept); pck sha256 44B6B98F1303
