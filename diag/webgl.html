@@ -1,0 +1,109 @@
+﻿<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pinfall WebGL diagnostic</title>
+<style>
+body{font:14px/1.4 -apple-system,Helvetica,Arial,sans-serif;background:#12081f;color:#eee;margin:0;padding:12px}
+h1{font-size:18px;margin:0 0 8px;color:#ffd83a} h2{font-size:15px;color:#7ee8ff;margin:16px 0 6px}
+table{border-collapse:collapse;width:100%} td{border-bottom:1px solid #2c1d48;padding:3px 6px;vertical-align:top;word-break:break-all} td:first-child{color:#aaa;width:42%}
+canvas{width:160px;height:160px;border:1px solid #555;background:#000;display:block;margin:8px 0}
+button{font-size:15px;padding:10px 12px;margin:4px 4px 4px 0;border-radius:8px;border:2px solid #ff3aa8;background:#2a1450;color:#fff}
+.ok{color:#5dff8a;font-weight:bold}.bad{color:#ff5a5a;font-weight:bold}.warn{color:#ffd83a}
+pre{white-space:pre-wrap;background:#0b0514;padding:8px;border-radius:6px;max-height:260px;overflow:auto;font-size:12px}
+</style></head><body>
+<h1>Pinfall WebGL diagnostic</h1>
+<div id="verdict" class="warn">Running...</div>
+<h2>Device</h2><table id="dev"></table>
+<h2>WebGL2 context</h2><table id="gl"></table>
+<h2>10 s spinning triangle</h2>
+<canvas id="c" width="320" height="320"></canvas>
+<div id="tri">starting...</div>
+<h2>Shader bug tests (each uses its own fresh canvas)</h2>
+<p>These deliberately try the shader pattern behind the iOS 17/18 (before 18.5) "WebGL: context lost" bug on A12-A14 iPhones (WebKit bug 286297). If a test kills the context, that is the answer; just reload this page afterwards.</p>
+<button onclick="runTest('A')">A: flat out uvec2 (what Godot 4.7.1 stock uses)</button>
+<button onclick="runTest('B')">B: no flat, float varyings (the patched Pinfall way)</button>
+<div id="tests"></div>
+<h2>Events and errors</h2>
+<pre id="log"></pre>
+<script>
+var T0=performance.now();
+function ts(){return ((performance.now()-T0)/1000).toFixed(2)+'s';}
+var logEl=document.getElementById('log');
+function log(m){logEl.textContent+='['+ts()+'] '+m+'\n';}
+window.addEventListener('error',function(e){log('JS ERROR: '+e.message);});
+window.addEventListener('unhandledrejection',function(e){log('PROMISE REJECTION: '+e.reason);});
+['error','warn'].forEach(function(k){var o=console[k];console[k]=function(){try{log('console.'+k+': '+Array.prototype.join.call(arguments,' '));}catch(e){}o.apply(console,arguments);};});
+function row(t,k,v){var r=t.insertRow();r.insertCell().textContent=k;r.insertCell().textContent=v;}
+var dev=document.getElementById('dev');
+row(dev,'User agent',navigator.userAgent);
+row(dev,'devicePixelRatio',window.devicePixelRatio);
+row(dev,'Screen / inner',screen.width+'x'+screen.height+' / '+innerWidth+'x'+innerHeight);
+row(dev,'Memory hint (deviceMemory)',navigator.deviceMemory||'n/a (Safari hides it)');
+row(dev,'Cores',navigator.hardwareConcurrency);
+row(dev,'Time loaded',new Date().toString());
+var gl=document.getElementById('gl');
+var c=document.getElementById('c'), ctx=c.getContext('webgl2',{antialias:false});
+var lostAt=null, lostPhase='';
+function compile(g,type,src){var s=g.createShader(type);g.shaderSource(s,src);g.compileShader(s);if(!g.getShaderParameter(s,g.COMPILE_STATUS))throw new Error(g.getShaderInfoLog(s));return s;}
+function prog(g,vs,fs){var p=g.createProgram();g.attachShader(p,compile(g,g.VERTEX_SHADER,vs));g.attachShader(p,compile(g,g.FRAGMENT_SHADER,fs));g.linkProgram(p);if(!g.getProgramParameter(p,g.LINK_STATUS))throw new Error(g.getProgramInfoLog(p));return p;}
+if(!ctx){row(gl,'webgl2','NOT AVAILABLE');document.getElementById('verdict').innerHTML='<span class="bad">No WebGL2 context could be created</span>';log('getContext(webgl2) returned null');}
+else{
+  var ext=ctx.getExtension('WEBGL_debug_renderer_info');
+  row(gl,'VERSION',ctx.getParameter(ctx.VERSION));
+  row(gl,'RENDERER (masked)',ctx.getParameter(ctx.RENDERER));
+  row(gl,'VENDOR (masked)',ctx.getParameter(ctx.VENDOR));
+  row(gl,'Unmasked renderer',ext?ctx.getParameter(ext.UNMASKED_RENDERER_WEBGL):'n/a');
+  row(gl,'Unmasked vendor',ext?ctx.getParameter(ext.UNMASKED_VENDOR_WEBGL):'n/a');
+  ['MAX_TEXTURE_SIZE','MAX_CUBE_MAP_TEXTURE_SIZE','MAX_RENDERBUFFER_SIZE','MAX_VIEWPORT_DIMS','MAX_TEXTURE_IMAGE_UNITS','MAX_VERTEX_ATTRIBS','MAX_VARYING_VECTORS','MAX_VERTEX_UNIFORM_VECTORS','MAX_FRAGMENT_UNIFORM_VECTORS','MAX_DRAW_BUFFERS','MAX_COLOR_ATTACHMENTS','MAX_SAMPLES','MAX_3D_TEXTURE_SIZE','MAX_ARRAY_TEXTURE_LAYERS','MAX_UNIFORM_BLOCK_SIZE','MAX_UNIFORM_BUFFER_BINDINGS','MAX_VERTEX_UNIFORM_BLOCKS','MAX_FRAGMENT_UNIFORM_BLOCKS'].forEach(function(n){var v=ctx.getParameter(ctx[n]);row(gl,n,(v&&v.length)?Array.prototype.join.call(v,' x '):v);});
+  row(gl,'Extensions ('+ctx.getSupportedExtensions().length+')',ctx.getSupportedExtensions().join(', '));
+  row(gl,'WEBGL_provoking_vertex',ctx.getSupportedExtensions().indexOf('WEBGL_provoking_vertex')>=0?'yes':'no');
+  c.addEventListener('webglcontextlost',function(e){e.preventDefault();lostAt=ts();lostPhase=(performance.now()-T0<10500)?'during the 10 s triangle test':'after the triangle test';log('webglcontextlost EVENT at '+lostAt+' ('+lostPhase+')');verdict();},false);
+  c.addEventListener('webglcontextrestored',function(){log('webglcontextrestored at '+ts());},false);
+  var p=prog(ctx,'#version 300 es\nin vec2 a;uniform float t;out vec3 col;void main(){float s=sin(t),k=cos(t);gl_Position=vec4(a.x*k-a.y*s,a.x*s+a.y*k,0.,1.);col=vec3(a*.5+.5,.7);}','#version 300 es\nprecision mediump float;in vec3 col;out vec4 o;void main(){o=vec4(col,1.);}');
+  var b=ctx.createBuffer();ctx.bindBuffer(ctx.ARRAY_BUFFER,b);ctx.bufferData(ctx.ARRAY_BUFFER,new Float32Array([0,.8,-.8,-.6,.8,-.6]),ctx.STATIC_DRAW);
+  var loc=ctx.getAttribLocation(p,'a');ctx.enableVertexAttribArray(loc);ctx.vertexAttribPointer(loc,2,ctx.FLOAT,false,0,0);
+  var ul=ctx.getUniformLocation(p,'t'),frames=0,tStart=performance.now();
+  function frame(){var el=(performance.now()-tStart)/1000;
+    if(ctx.isContextLost()){if(!lostAt){lostAt=ts();lostPhase='detected via isContextLost()';log('context is lost (isContextLost) at '+lostAt);verdict();}}
+    else{ctx.viewport(0,0,320,320);ctx.clearColor(.1,.05,.2,1);ctx.clear(ctx.COLOR_BUFFER_BIT);ctx.useProgram(p);ctx.uniform1f(ul,el*2);ctx.drawArrays(ctx.TRIANGLES,0,3);frames++;}
+    document.getElementById('tri').textContent='frames drawn: '+frames+', elapsed '+Math.min(el,10).toFixed(1)+' s';
+    if(el<10&&!lostAt){requestAnimationFrame(frame);}else{document.getElementById('tri').textContent+=' (finished)';verdict();}
+  }
+  log('WebGL2 context created; starting triangle');
+  requestAnimationFrame(frame);
+  // keep watching for a late loss for 60 s
+  setInterval(function(){if(ctx.isContextLost()&&!lostAt){lostAt=ts();lostPhase='late (detected after the triangle finished)';log('late context loss detected at '+lostAt);verdict();}},500);
+}
+function verdict(){var v=document.getElementById('verdict');
+  if(lostAt)v.innerHTML='<span class="bad">CONTEXT LOST at '+lostAt+' ('+lostPhase+')</span>';
+  else v.innerHTML='<span class="ok">No context loss so far</span> (triangle test '+((performance.now()-T0)>10500?'finished':'running')+')';}
+function runTest(which){
+  var box=document.getElementById('tests');
+  var cv=document.createElement('canvas');cv.width=64;cv.height=64;cv.style.cssText='width:64px;height:64px';
+  var line=document.createElement('div');line.className='warn';line.textContent='Test '+which+': running...';
+  box.appendChild(line);box.appendChild(cv);
+  var g=cv.getContext('webgl2'),lost=false,t0=performance.now();
+  cv.addEventListener('webglcontextlost',function(e){e.preventDefault();lost=true;log('Test '+which+': contextlost EVENT at +'+((performance.now()-t0)/1000).toFixed(2)+'s');});
+  if(!g){line.className='bad';line.textContent='Test '+which+': no context';return;}
+  var vs,fs;
+  if(which==='A'){
+    vs='#version 300 es\nlayout(location=0) in vec2 a;flat out highp uvec2 vF;flat out highp uvec4 vG;flat out highp vec4 vA;void main(){vF=uvec2(5u,7u);vG=uvec4(1u,2u,3u,4u);vA=vec4(0.5);gl_Position=vec4(a,0.,1.);}';
+    fs='#version 300 es\nprecision mediump float;flat in highp uvec2 vF;flat in highp uvec4 vG;flat in highp vec4 vA;out vec4 o;void main(){o=vec4(float(vF.x)/10.,float(vG.w)/10.,vA.x,1.);}';
+  }else{
+    vs='#version 300 es\nlayout(location=0) in vec2 a;out highp vec4 vF;out highp vec4 vG;out highp vec4 vA;void main(){vF=vec4(5.,7.,0.,0.);vG=vec4(1.,2.,3.,4.);vA=vec4(0.5);gl_Position=vec4(a,0.,1.);}';
+    fs='#version 300 es\nprecision mediump float;in highp vec4 vF;in highp vec4 vG;in highp vec4 vA;out vec4 o;void main(){uint f=uint(vF.x+0.5);uint l=uint(vG.w+0.5);o=vec4(float(f)/10.,float(l)/10.,vA.x,1.);}';
+  }
+  try{
+    var p=prog(g,vs,fs);g.useProgram(p);
+    var b=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,b);g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),g.STATIC_DRAW);
+    g.enableVertexAttribArray(0);g.vertexAttribPointer(0,2,g.FLOAT,false,0,0);
+    for(var i=0;i<30;i++){g.drawArrays(g.TRIANGLES,0,3);}
+    log('Test '+which+': compiled, linked, drew 30 times');
+  }catch(e){line.className='bad';line.textContent='Test '+which+': shader error: '+e.message;log('Test '+which+' error: '+e.message);return;}
+  var n=0,iv=setInterval(function(){n++;
+    if(lost||g.isContextLost()){clearInterval(iv);line.className='bad';line.textContent='Test '+which+': CONTEXT LOST ('+((performance.now()-t0)/1000).toFixed(1)+' s). This shader pattern kills WebGL on this device.';}
+    else if(n>=8){clearInterval(iv);line.className='ok';line.textContent='Test '+which+': OK, context still alive after 4 s (if A is OK, also reload this page and run A again once; the bug sometimes only shows after a reload).';}
+  },500);
+}
+</script></body></html>
+

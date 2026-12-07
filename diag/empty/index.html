@@ -1,0 +1,47 @@
+﻿<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Pinfall diag: empty Godot 4.7.1</title>
+<style>
+html,body{margin:0;height:100%;background:#12081f;color:#eee;font:13px/1.35 -apple-system,Helvetica,Arial,sans-serif;overflow:hidden}
+canvas{display:block;width:100%;height:100%}
+#hud{position:fixed;left:0;right:0;bottom:0;max-height:48%;overflow:auto;background:rgba(5,2,12,.88);padding:8px;box-sizing:border-box;z-index:5}
+#status{font-weight:bold;font-size:15px}.ok{color:#5dff8a}.bad{color:#ff5a5a}.warn{color:#ffd83a}
+#log{white-space:pre-wrap;font:11px/1.3 monospace;margin:6px 0 0}
+a{color:#7ee8ff}
+</style></head><body>
+<canvas id="canvas"></canvas>
+<div id="hud"><div id="status" class="warn">Loading...</div>
+<div>Variants: <a href="?sv=0&ui=0">1 plain cube</a> | <a href="?sv=1&ui=0">2 cube via SubViewport</a> | <a href="?sv=0&ui=aa">3 40 rounded AA boxes</a> | <a href="?sv=0&ui=noaa">4 same, AA off</a></div>
+<div id="log"></div></div>
+<script src="../../index.js"></script>
+<script>
+const T0=performance.now();
+const ts=()=>((performance.now()-T0)/1000).toFixed(2)+'s';
+const logEl=document.getElementById('log'), st=document.getElementById('status');
+let firstFrameAt=null, lostAt=null, started=false, loadedAt=null;
+function log(m){logEl.textContent+='['+ts()+'] '+m+'\n';}
+function setStatus(){
+  if(lostAt){st.className='bad';st.textContent='CONTEXT LOST at '+lostAt+(firstFrameAt?' (after first frame at '+firstFrameAt+')':' (BEFORE any frame was drawn)');}
+  else if(firstFrameAt){st.className='ok';st.textContent='Running, no context loss. First frame at '+firstFrameAt+', now '+ts();}
+  else if(loadedAt){st.className='warn';st.textContent='Engine started at '+loadedAt+', waiting for first frame...';}
+  else{st.className='warn';st.textContent='Loading engine... '+ts();}
+}
+window.diagMark=function(n){log('GAME: '+n);if(n==='first_frame'&&!firstFrameAt)firstFrameAt=ts();setStatus();};
+window.alert=function(m){log('alert() intercepted: '+m);if(/context lost/i.test(m)&&!lostAt){lostAt=ts();}setStatus();};
+window.addEventListener('error',e=>{log('JS ERROR: '+e.message);});
+window.addEventListener('unhandledrejection',e=>{log('PROMISE REJECTION: '+(e.reason&&e.reason.message||e.reason));});
+['error','warn'].forEach(k=>{const o=console[k];console[k]=function(){try{log('console.'+k+': '+Array.prototype.join.call(arguments,' ').slice(0,300));}catch(e){}o.apply(console,arguments);};});
+const canvas=document.getElementById('canvas');
+canvas.addEventListener('webglcontextlost',e=>{if(!lostAt)lostAt=ts();log('webglcontextlost EVENT');setStatus();},true);
+canvas.addEventListener('webglcontextrestored',()=>log('webglcontextrestored'));
+log('UA: '+navigator.userAgent+' | DPR '+devicePixelRatio);
+const engine=new Engine({"args":[],"canvasResizePolicy":2,"executable":"../../index","mainPack":"empty.pck","experimentalVK":false,"fileSizes":{},"focusCanvas":true,"gdextensionLibs":[]});
+const missing=Engine.getMissingFeatures({threads:false});
+if(missing.length){log('Missing browser features: '+missing.join('; '));st.className='bad';st.textContent='Browser lacks: '+missing.join('; ');}
+else{
+  log('starting engine (shared stock engine files from the Pinfall root, tiny empty.pck)');
+  engine.startGame({canvas:canvas,onProgress:(c,t)=>{}}).then(()=>{loadedAt=ts();log('startGame resolved');setStatus();}).catch(err=>{log('startGame FAILED: '+(err&&err.message||err));st.className='bad';st.textContent='Engine failed to start: '+(err&&err.message||err);});
+}
+setInterval(setStatus,500);
+</script></body></html>

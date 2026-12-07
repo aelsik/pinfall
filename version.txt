@@ -1,1 +1,1 @@
-Pinfall build 2026-12-06 pickup+iOS (center pickups off the line, boss log fix, WebGL memory cuts + tap-to-reload); pck sha256 C2202C1A7681
+Pinfall build 2026-12-06 ios-flat-fix (WebKit 286297 canvas shader patch for A12-A14 iOS<18.5, flat-free UI styleboxes, stream audio on web); pck sha256 C4ED0A862FBD
