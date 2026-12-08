@@ -1,1 +1,1 @@
-Pinfall build 2026-12-06 r2 (iOS: all-canvas-shader flat removal verified by tools/patch_all_shaders.js, WEBGL_provoking_vertex hook in the page, files renamed pinfall-r2.* to defeat cached copies; My Arcade included); pck sha256 44B6B98F1303
+Pinfall build 2026-12-08 r3 (Marc feedback: faster ball, toppling pins, lane look, pin diagram, aim guide + Long Guide; fixes for 0-score lanes, lane 8 banner, sign text, Target Met mis-drags, debug-jump final score); pck sha256 BE735407B8C6
