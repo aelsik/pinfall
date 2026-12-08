@@ -1,1 +1,1 @@
-Pinfall build 2026-12-08 r3 (Marc feedback: faster ball, toppling pins, lane look, pin diagram, aim guide + Long Guide; fixes for 0-score lanes, lane 8 banner, sign text, Target Met mis-drags, debug-jump final score); pck sha256 BE735407B8C6
+Pinfall build 2026-12-08 r4 (ball-follow chase camera after the throw, Wii Bowling style, plus the r3 pre-throw lane look; r3 Marc feedback and playtest fixes included); pck sha256 15F3A22EC0FD
