@@ -1,1 +1,1 @@
-Pinfall build 2026-12-08 r6 (Marc r4 notes part 2: keyboard aim + space-bar power meter, mid-roll Spin Steer/Brake/Nudge, 3D steerable claw at 8/20 Tokens, Prize Drop machine, My Arcade placement preview, new Kingpin with bodyguards, side-to-side moves and 2 hits); pck sha256 BFE1D6228888
+Pinfall build 2026-12-09 r7 (crisp screen-scaled Nunito text on phone and desktop; throw results wait until every pin stops moving; no extra throw offered when no pins are left; Lane 1 straight-center throw retuned so it no longer clears the goal); pck sha256 BFD9C3A56232

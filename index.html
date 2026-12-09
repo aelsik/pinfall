@@ -134,8 +134,8 @@ body {
 	letter-spacing: 0.03em;
 }
 		</style>
-		<link id="-gd-engine-icon" rel="icon" type="image/png" href="pinfall-r6.icon.png" />
-<link rel="apple-touch-icon" href="pinfall-r6.apple-touch-icon.png"/>
+		<link id="-gd-engine-icon" rel="icon" type="image/png" href="pinfall-r7.icon.png" />
+<link rel="apple-touch-icon" href="pinfall-r7.apple-touch-icon.png"/>
 
 <script>
 (function () {
@@ -180,7 +180,7 @@ body {
 		</noscript>
 
 		<div id="status">
-			<img id="status-splash" class="show-image--true fullsize--true use-filter--true" src="pinfall-r6.png" alt="">
+			<img id="status-splash" class="show-image--true fullsize--true use-filter--true" src="pinfall-r7.png" alt="">
 			<progress id="status-progress"></progress>
 			<div id="status-notice"></div>
 		</div>
@@ -194,13 +194,13 @@ body {
 
 		<script>
 (function () {
-	// Cap the backing-store resolution. iPhone often reports a 3x pixel ratio, which
-	// makes a full-window canvas plus Godot's default shadow atlas enough to lose the
-	// WebGL context, especially in in-app browsers or with many tabs open.
+	// Cap the backing-store resolution at 2x DPR on both phones and desktop.
+	// The 3D scene renders into a 320x180 SubViewport anyway, so 2x mostly adds 2D UI
+	// sharpness while still avoiding 3x backing-store WebGL context loss on iPhones.
 	var rawRatio = window.devicePixelRatio || 1;
 	var isPhone = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent)
 		|| ((navigator.maxTouchPoints || 0) > 1 && Math.min(window.innerWidth, window.innerHeight) < 900);
-	var cappedRatio = isPhone ? 1 : Math.min(2, rawRatio);
+	var cappedRatio = isPhone ? Math.min(2, rawRatio) : Math.min(2, rawRatio);
 	try {
 		Object.defineProperty(window, 'devicePixelRatio', {
 			configurable: true,
@@ -264,9 +264,9 @@ body {
 }());
 		</script>
 
-		<script src="pinfall-r6.js"></script>
+		<script src="pinfall-r7.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"pinfall-r6","experimentalVK":false,"fileSizes":{"pinfall-r6.pck":806544,"pinfall-r6.wasm":39513091},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"pinfall-r7","experimentalVK":false,"fileSizes":{"pinfall-r7.pck":1059836,"pinfall-r7.wasm":39513091},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
