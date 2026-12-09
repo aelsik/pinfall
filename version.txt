@@ -1,1 +1,1 @@
-Pinfall build 2026-12-08 r5 (Marc r4 notes: pin-target lane goals, difficulty budget by lane, more lane variety, 3-offer counter with rarity + 4-ticket reroll, higher prices, strike +10, tiered Guide, real-pin physics, first-time pin intros, camera side-lock); pck sha256 6EC2AFA1B7D3
+Pinfall build 2026-12-08 r6 (Marc r4 notes part 2: keyboard aim + space-bar power meter, mid-roll Spin Steer/Brake/Nudge, 3D steerable claw at 8/20 Tokens, Prize Drop machine, My Arcade placement preview, new Kingpin with bodyguards, side-to-side moves and 2 hits); pck sha256 BFE1D6228888
