@@ -1,1 +1,1 @@
-Pinfall build 2026-12-08 r4 (ball-follow chase camera after the throw, Wii Bowling style, plus the r3 pre-throw lane look; r3 Marc feedback and playtest fixes included); pck sha256 15F3A22EC0FD
+Pinfall build 2026-12-08 r5 (Marc r4 notes: pin-target lane goals, difficulty budget by lane, more lane variety, 3-offer counter with rarity + 4-ticket reroll, higher prices, strike +10, tiered Guide, real-pin physics, first-time pin intros, camera side-lock); pck sha256 6EC2AFA1B7D3
