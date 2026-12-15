@@ -1,1 +1,1 @@
-Pinfall build 2026-12-15 r9.1 (fix: a straight throw down the middle no longer dead-stops on the pins; the ball now drives through and keeps rolling, with a solid scatter; Lane 1 targets moved to the 4 and 10 pins so the warmup still needs a pocket hit); pck sha256 A7640251F93D
+Pinfall build 2026-12-15 r10 (new: pause menu with Resume / Restart Run / Options / Quit, Options screen with volume, shake, aim sensitivity, FPS and Reset Save, and a Stats page; saves from older builds load unchanged); pck sha256 8E83244BFD13
