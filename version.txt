@@ -1,1 +1,1 @@
-Pinfall build 2026-12-16 r11.1 (fix: throws are no longer scored while a pin is still falling, leaning, wobbling or rolling, so a late-falling pin no longer costs a life); pck sha256 D42B31E7422E
+Pinfall build 2026-12-16 r12 (new: Endless mode - after beating the tournament keep going as long as you can on generated lanes that get harder each lane, unlocked on the menu after the first tournament win, with Endless lane counter, best depth and score, and NEW BEST); pck sha256 FB96847A16A3
