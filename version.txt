@@ -1,1 +1,1 @@
-Pinfall build 2026-12-16 r11 (Marc's r9 notes: pins fly more when hit, mouse aim no longer inverted, gutter ball ends after 5 s, late pins count as strike/spare, claw stops closing on the prize, Skee-Ball aim line and jump ramp, taller zoomed-out Plinko, Spare Challenge ramps easy to hard, easier-to-see lane); pck sha256 E7247A9F4E8E
+Pinfall build 2026-12-16 r11.1 (fix: throws are no longer scored while a pin is still falling, leaning, wobbling or rolling, so a late-falling pin no longer costs a life); pck sha256 D42B31E7422E
