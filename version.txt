@@ -1,1 +1,1 @@
-Pinfall build 2026-12-15 r10.1 (fix: a throw with the spin indicator centered no longer curves near the end of the lane; tiny leftover spin that showed as centered is now treated as no spin. Spin hooks are unchanged); pck sha256 3CA43ED89D7C
+Pinfall build 2026-12-16 r11 (Marc's r9 notes: pins fly more when hit, mouse aim no longer inverted, gutter ball ends after 5 s, late pins count as strike/spare, claw stops closing on the prize, Skee-Ball aim line and jump ramp, taller zoomed-out Plinko, Spare Challenge ramps easy to hard, easier-to-see lane); pck sha256 E7247A9F4E8E
