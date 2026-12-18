@@ -1,1 +1,1 @@
-Pinfall build 2026-12-18 r13 (new: 4 new bosses - The Turnstile, The Magnet, The Twins, The Pinball; 3 new pin types - Bumper, Ice, Linked; 3 new lane hazards - Split Divider, Speed Pad, Crosswind Fan; random tournament bosses, pin intro order, and varied Lane 1 warmup); pck sha256 671E4B2CC613
+Pinfall build 2026-12-18 r13.1 (fix: phone/touch pull-back aim inverted again (slingshot: drag left aims right, drag right aims left); PC mouse aim unchanged, not inverted); pck sha256 1703D23975E6
