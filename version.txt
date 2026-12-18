@@ -1,1 +1,1 @@
-Pinfall build 2026-12-18 r14.1 (change: Endless Mode removed from the main menu - Endless starts only with KEEP GOING: ENDLESS after beating the tournament; VS Mode now appears on the main menu only after the first tournament win); pck sha256 ABD7436DF423
+Pinfall build 2026-12-18 r15 (new: Live Side-by-Side VS Mode - adjacent 3D player and rival lanes, alternating live physics bot bowling with SKIP button, 5 distinct rival sprites and special abilities, and real bowling frame-by-frame scorecards in the UI); pck sha256 A5A10CA96EA8
