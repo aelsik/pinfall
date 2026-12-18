@@ -1,1 +1,1 @@
-Pinfall build 2026-12-18 r13.1 (fix: phone/touch pull-back aim inverted again (slingshot: drag left aims right, drag right aims left); PC mouse aim unchanged, not inverted); pck sha256 1703D23975E6
+Pinfall build 2026-12-18 r14 (new: Roguelite VS Mode - 5-opponent AI bracket, 5-frame head-to-head matches + sudden-death tiebreaker, lane & pin sabotage pickups that mutate the opponent next frame, between-match Prize Counter shop, and VS career stats); pck sha256 11808DC9116F
