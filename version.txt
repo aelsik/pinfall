@@ -1,1 +1,1 @@
-Pinfall build 2026-12-18 r15 (new: Live Side-by-Side VS Mode - adjacent 3D player and rival lanes, alternating live physics bot bowling with SKIP button, 5 distinct rival sprites and special abilities, and real bowling frame-by-frame scorecards in the UI); pck sha256 A5A10CA96EA8
+Pinfall build 2026-12-22 r16 (new: smarter lane-aware VS Mode bots with scaling abilities across Matches 1-5 + VS Match Intro & HUD ability badges; unlimited shop refreshes and purchases between VS rounds only); pck sha256 65DE8BD2DC24
